@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>乘法表測驗</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #f9f9f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .container {
+      display: flex;
+      max-width: 800px;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+      overflow: hidden;
+    }
+    .sidebar {
+      width: 200px;
+      background-color: #f0f0f0;
+      padding: 20px;
+      border-right: 1px solid #ddd;
+    }
+    .sidebar h2 {
+      font-size: 18px;
+      margin-top: 0;
+      margin-bottom: 15px;
+      text-align: center;
+      color: #333;
+    }
+    .multiplier-btn {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 10px;
+      border: none;
+      border-radius: 5px;
+      background-color: #007bff;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+    .multiplier-btn:hover {
+      background-color: #0056b3;
+    }
+    .multiplier-btn.active {
+      background-color: #28a745;
+    }
+    .content {
+      flex: 1;
+      padding: 20px;
+      text-align: center;
+    }
+    h1 {
+      font-size: 24px;
+      margin-bottom: 10px;
+      color: #333;
+    }
+    .question {
+      font-size: 20px;
+      margin: 20px 0;
+      color: #444;
+    }
+    .answer-box {
+      font-size: 24px;
+      padding: 10px;
+      width: 100px;
+      margin: 10px auto;
+      text-align: center;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      background-color: #f9f9f9;
+    }
+    .keyboard {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 10px auto;
+      max-width: 300px;
+    }
+    .key {
+      font-size: 18px;
+      padding: 15px;
+      text-align: center;
+      border: none;
+      border-radius: 5px;
+      background-color: #007bff;
+      color: white;
+      cursor: pointer;
+    }
+    .key:active {
+      background-color: #0056b3;
+    }
+    .key.clear {
+      grid-column: span 2;
+      background-color: #ff6b6b;
+    }
+    .key.submit {
+      background-color: #28a745;
+    }
+    .restart {
+      margin-top: 20px;
+      font-size: 16px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      background-color: #ffc107;
+      color: white;
+      cursor: pointer;
+    }
+    .restart:active {
+      background-color: #e0a800;
+    }
+    button:disabled {
+      background-color: #ccc;
+      cursor: not-allowed;
+    }
+    .message {
+      font-size: 16px;
+      color: red;
+      display: none;
+    }
+    .score, .timer {
+      font-size: 18px;
+      margin: 10px 0;
+      color: #555;
+    }
+    .well-done {
+      font-size: 24px;
+      color: #28a745;
+      font-weight: bold;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="sidebar">
+      <h2>選擇乘法表</h2>
+      <button class="multiplier-btn" data-multiplier="2">2的乘法</button>
+      <button class="multiplier-btn" data-multiplier="3">3的乘法</button>
+      <button class="multiplier-btn" data-multiplier="4">4的乘法</button>
+      <button class="multiplier-btn" data-multiplier="5">5的乘法</button>
+      <button class="multiplier-btn" data-multiplier="6">6的乘法</button>
+      <button class="multiplier-btn" data-multiplier="7">7的乘法</button>
+      <button class="multiplier-btn" data-multiplier="8">8的乘法</button>
+      <button class="multiplier-btn" data-multiplier="9">9的乘法</button>
+    </div>
+    <div class="content">
+      <h1>乘法表測驗</h1>
+      <div class="timer">剩餘時間：<span id="time">1:00</span></div>
+      <div class="score">得分：<span id="score">0</span></div>
+      <div class="question" id="question">請選擇左側的乘法表開始測驗</div>
+      <div class="answer-box" id="answerBox">0</div>
+      <div class="keyboard" id="keyboard">
+        <!-- 虛擬鍵盤按鍵 -->
+        <button class="key">1</button>
+        <button class="key">2</button>
+        <button class="key">3</button>
+        <button class="key">4</button>
+        <button class="key">5</button>
+        <button class="key">6</button>
+        <button class="key">7</button>
+        <button class="key">8</button>
+        <button class="key">9</button>
+        <button class="key clear">清除</button>
+        <button class="key">0</button>
+        <button class="key submit">提交</button>
+      </div>
+      <div class="message" id="message">答案錯誤，請繼續嘗試。</div>
+      <div class="well-done" id="wellDone">Well Done!</div>
+      <button class="restart" id="restart">重新開始</button>
+    </div>
+  </div>
+  <script>
+    // 初始化變數
+    const questionElement = document.getElementById("question");
+    const answerBox = document.getElementById("answerBox");
+    const keyboard = document.getElementById("keyboard");
+    const restartButton = document.getElementById("restart");
+    const messageElement = document.getElementById("message");
+    const scoreElement = document.getElementById("score");
+    const timeElement = document.getElementById("time");
+    const wellDoneElement = document.getElementById("wellDone");
+    const multiplierButtons = document.querySelectorAll('.multiplier-btn');
+
+    let score = 0;
+    let timeLeft = 60; // 1 分鐘倒計時（以秒為單位）
+    let currentQuestion = {};
+    let timer;
+    let selectedMultiplier = null;
+    let currentMultiplierIndex = 1; // 當前乘數索引（從1到10）
+    let answeredQuestions = 0; // 已答問題數量
+
+    // 數字轉中文函數
+    function numberToChinese(num) {
+      const chineseNumbers = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
+      return chineseNumbers[num];
+    }
+
+    // 生成中文乘法問題
+    function generateChineseQuestion(multiplier, index) {
+      if (index === 10) {
+        return `${numberToChinese(multiplier)}乘十得`;
+      } else {
+        return `${numberToChinese(multiplier)}${numberToChinese(index)}`;
+      }
+    }
+
+    // 選擇乘法表
+    multiplierButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        // 移除所有按鈕的active類
+        multiplierButtons.forEach(btn => btn.classList.remove('active'));
+        // 添加active類到當前按鈕
+        button.classList.add('active');
+        
+        // 獲取選擇的乘數
+        selectedMultiplier = parseInt(button.getAttribute('data-multiplier'));
+        
+        // 重置遊戲狀態
+        resetGame();
+        
+        // 生成第一個問題
+        generateQuestion();
+        
+        // 開始計時
+        startTimer();
+      });
+    });
+
+    // 生成當前乘法表的問題
+    function generateQuestion() {
+      if (selectedMultiplier === null) return;
+      
+      const num1 = selectedMultiplier;
+      const num2 = currentMultiplierIndex;
+      currentQuestion = { num1, num2, answer: num1 * num2 };
+      
+      // 使用中文顯示問題
+      questionElement.textContent = generateChineseQuestion(num1, num2);
+    }
+
+    // 更新分數
+    function updateScore() {
+      scoreElement.textContent = score;
+    }
+
+    // 格式化時間為「分鐘 : 秒」
+    function formatTime(seconds) {
+      const minutes = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return `${minutes}:${secs < 10 ? "0" + secs : secs}`;
+    }
+
+    // 倒計時器
+    function startTimer() {
+      clearInterval(timer); // 清除現有計時器
+      timer = setInterval(() => {
+        timeLeft--;
+        timeElement.textContent = formatTime(timeLeft);
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          endGame();
+        }
+      }, 1000);
+    }
+
+    // 結束遊戲
+    function endGame() {
+      questionElement.textContent = "時間結束！";
+      keyboard.querySelectorAll(".key").forEach(key => key.disabled = true);
+      messageElement.style.display = "none";
+      
+      // 如果答對全部10題，顯示Well Done
+      if (score === 10) {
+        wellDoneElement.style.display = "block";
+      }
+    }
+
+    // 重置遊戲
+    function resetGame() {
+      score = 0;
+      timeLeft = 60;
+      currentMultiplierIndex = 1;
+      answeredQuestions = 0;
+      updateScore();
+      timeElement.textContent = formatTime(timeLeft);
+      answerBox.textContent = "0";
+      keyboard.querySelectorAll(".key").forEach(key => (key.disabled = false));
+      messageElement.style.display = "none";
+      wellDoneElement.style.display = "none";
+      clearInterval(timer);
+    }
+
+    // 重新開始遊戲
+    function restartGame() {
+      resetGame();
+      if (selectedMultiplier !== null) {
+        generateQuestion();
+        startTimer();
+      } else {
+        questionElement.textContent = "請選擇左側的乘法表開始測驗";
+      }
+    }
+
+    // 處理鍵盤輸入
+    keyboard.addEventListener("click", (event) => {
+      const key = event.target;
+      if (!key.classList.contains("key")) return;
+
+      const value = key.textContent;
+
+      // 按下清除鍵
+      if (key.classList.contains("clear")) {
+        answerBox.textContent = "0";
+      }
+      // 按下提交鍵
+      else if (key.classList.contains("submit")) {
+        if (selectedMultiplier === null) {
+          messageElement.textContent = "請先選擇乘法表";
+          messageElement.style.display = "block";
+          setTimeout(() => {
+            messageElement.style.display = "none";
+          }, 2000);
+          return;
+        }
+        
+        const userAnswer = parseInt(answerBox.textContent);
+        if (userAnswer === currentQuestion.answer) {
+          score++;
+          answeredQuestions++;
+          updateScore();
+          
+          // 移動到下一個乘數
+          currentMultiplierIndex++;
+          
+          // 檢查是否完成全部10題
+          if (currentMultiplierIndex > 10) {
+            clearInterval(timer);
+            questionElement.textContent = "恭喜完成全部題目！";
+            keyboard.querySelectorAll(".key").forEach(key => key.disabled = true);
+            wellDoneElement.style.display = "block";
+          } else {
+            generateQuestion();
+            answerBox.textContent = "0";
+          }
+        } else {
+          messageElement.style.display = "block";
+          setTimeout(() => {
+            messageElement.style.display = "none";
+          }, 2000);
+        }
+      }
+      // 按下數字鍵
+      else {
+        if (answerBox.textContent === "0") {
+          answerBox.textContent = value;
+        } else {
+          answerBox.textContent += value;
+        }
+      }
+    });
+
+    // 重新開始按鈕
+    restartButton.addEventListener("click", restartGame);
+  </script>
+</body>
+</html>
